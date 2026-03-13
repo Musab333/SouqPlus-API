@@ -1,0 +1,23 @@
+﻿namespace Domain.Enitites
+{
+    public class Payment
+    {
+        public int PaymentId { get; set; }
+
+        public string PaymentMethod { get; set; }
+
+        public string TransactionId { get; set; }
+
+        public decimal Amount { get; set; }
+
+        public string Status { get; set; }
+
+        public DateTime CreatedAt { get; set; }
+
+
+        // Navigation
+        public int OrderId { get; set; }
+        public Order Order { get; set; }
+    }
+
+}
