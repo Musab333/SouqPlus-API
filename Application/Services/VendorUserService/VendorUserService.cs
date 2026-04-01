@@ -96,6 +96,7 @@ namespace Application.Services.VendorUserService
                     Logo = x.Logo,
                     ProductsCount = x.Products.Count,
                 }).ToListAsync();
+
             // Return Paginated Response
             return new PaginationResponseDTO<GetVendorAccountResponseTDO>
             {

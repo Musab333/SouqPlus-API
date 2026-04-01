@@ -8,10 +8,10 @@ namespace SouqPlusAPI.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class AuthController : ControllerBase
+    public class AuthenticationController : ControllerBase
     {
         private readonly IAuthService _authService;
-        public AuthController(IAuthService authService)
+        public AuthenticationController(IAuthService authService)
         {
             _authService = authService;
         }
@@ -48,13 +48,6 @@ namespace SouqPlusAPI.Controllers
             return Ok();
         }
 
-        //[HttpPost("RegisterFirbaseToken")]
-        //public async Task<IActionResult> RegisterFirbaseToken([FromBody] RegisterFirebaseTokenRequestDTO requestDTO)
-        //{
-        //    await _authService.RegisterFirbaseToken(requestDTO);
-        //    return Ok();
-        //}
-
         [Authorize(Roles = "Admin")]
         [HttpPost("ResetUserPasswordByAdmin")]
         public async Task<IActionResult> ResetUserPasswordByAdmin([FromBody] ResetUserPasswordRequestDTO requestDTO)
@@ -62,6 +55,13 @@ namespace SouqPlusAPI.Controllers
             await _authService.ResetUserPasswordByAdmin(requestDTO);
             return Ok();
         }
+
+        //[HttpPost("RegisterFirbaseToken")]
+        //public async Task<IActionResult> RegisterFirbaseToken([FromBody] RegisterFirebaseTokenRequestDTO requestDTO)
+        //{
+        //    await _authService.RegisterFirbaseToken(requestDTO);
+        //    return Ok();
+        //}
 
     }
 }
