@@ -44,7 +44,7 @@ namespace Application.Services.AuthService
             {
                 return null;
             }
-
+            // Verify password
             var passwordHasher = new PasswordHasher<User>();
             var passwordResult = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, requestDTO.Password);
 
@@ -52,7 +52,7 @@ namespace Application.Services.AuthService
             {
                 return null;
             }
-
+            // Generate refresh token and save to database
             var refershToken = new RefershToken
             {
                 UserId = user.UserId,
@@ -77,7 +77,7 @@ namespace Application.Services.AuthService
 
             return result;
         }
-
+        // Refresh token to generate new access token
         public async Task<string> GenerateNewAccessToken(string refreshToken)
         {
             var token = await _refershTokenRepository.GetAll()
@@ -95,6 +95,7 @@ namespace Application.Services.AuthService
             return await GenerateAccessToken(user);
         }
 
+        // Logout by deleting the refresh token from database
         public async Task ChangeMyPassword(ChangeMyPasswordRequestDTO requestDTO)
         {
             var user = await _userRepository.GetByIdAsync(_currentUserService.UserId.Value);
@@ -115,6 +116,7 @@ namespace Application.Services.AuthService
             user.PasswordHash = passwordHasher.HashPassword(user, requestDTO.NewPassword);
         }
 
+        // Admin can change any user's password without knowing the current password
         private async Task<string> GenerateAccessToken(User user)
         {
             var jwtSection = _config.GetSection("Jwt");
@@ -129,6 +131,7 @@ namespace Application.Services.AuthService
                 new Claim(ClaimTypes.Role, user.Role.Name),
             };
 
+            // Add VendorId or CustomerId claim based on the user's role
             var vendorUser = await _vendorRepository.GetAll().FirstOrDefaultAsync(x => x.UserId == user.UserId);
             if (vendorUser != null)
             {
@@ -136,6 +139,7 @@ namespace Application.Services.AuthService
             }
             else
             {
+                // If not a vendor, check if it's a customer
                 var customerUser = await _customerRepository.GetAll().FirstOrDefaultAsync(x => x.UserId == user.UserId);
                 if (customerUser != null)
                 {
@@ -143,7 +147,7 @@ namespace Application.Services.AuthService
                 }
             }
 
-
+            // Generate JWT token
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
@@ -153,12 +157,14 @@ namespace Application.Services.AuthService
                 SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
             };
 
+            // Create the token
             var handler = new JwtSecurityTokenHandler();
             var token = handler.CreateToken(tokenDescriptor);
             return handler.WriteToken(token);
 
         }
 
+        // Generate a secure random refresh token
         private string GenerateRefreshToken()
         {
             var random = new byte[64];

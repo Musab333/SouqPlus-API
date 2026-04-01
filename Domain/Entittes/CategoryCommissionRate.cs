@@ -9,6 +9,7 @@ namespace Domain.Enitites
         public int CategoryCommissionId { get; set; }
         public string CategoryName { get; set; }
         public decimal CommissionRate {  get; set; }
+        public DateTime CreatedAt { get; set; }
 
         // Navigation
         public int CategoryId { get; set; }

@@ -15,6 +15,7 @@ namespace Domain.Enitites
         [MaxLength(100)]
         [StringLength(500)]
         public string VendorName { get; set; }
+
         public string Email { get; set; }
 
         public string? Description { get; set; }
@@ -31,7 +32,6 @@ namespace Domain.Enitites
 
         public int UserId { get; set; }
         public User User { get; set; }
-
         public ICollection<Product> Products { get; set; }
     }
 

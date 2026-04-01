@@ -26,6 +26,8 @@ namespace Domain.Enitites
         [Required]
         public string PasswordHash { get; set; }
 
+        public string? PersonalPhoto { get; set; }
+
         public bool? IsActive { get; set; }
 
         public DateTime CreatedAt { get; set; }
@@ -33,17 +35,19 @@ namespace Domain.Enitites
         public DateTime UpdatedAt { get; set; }
 
         public int RoleId { get; set; }
-        public Role Role { get; set; } // Customer, Vendor, Admin
 
-        // Navigation Properties
-        //public int VendorId { get; set; }
-        //public Vendor Vendor { get; set; }
+        public Role Role { get; set; } // Customer, Vendor, Admin
 
         public ICollection<Order> Orders { get; set; }
 
         public ICollection<Cart> Carts { get; set; }
 
         public ICollection<Address> Addresses { get; set; }
+
+        // Navigation Properties
+        //public int VendorId { get; set; }
+        //public Vendor Vendor { get; set; }
+
     }
 
 }

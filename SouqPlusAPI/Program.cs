@@ -1,6 +1,8 @@
 using Application.Repositories;
 using Application.Services.AuthService;
+using Application.Services.ClientUserService;
 using Application.Services.CurrentUserService;
+using Application.Services.LookupService;
 using Infrastructure.Context;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
@@ -86,8 +88,11 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddScoped(typeof(IGenericRrepository<>), typeof(GenericRrepository<>));
 builder.Services.AddScoped(typeof(ICurrentUserService), typeof(CurrentUserService));
 builder.Services.AddScoped(typeof(IAuthService), typeof(AuthService));
+//builder.Services.AddScoped(typeof(ILookupService), typeof(ILookupService));
+builder.Services.AddScoped(typeof(ICustomerUserService), typeof(CustomerUserService));
 
-// 
+
+// CORS Policy
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll",
