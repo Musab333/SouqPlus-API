@@ -1,6 +1,384 @@
 @SouqPlusAPI_HostAddress = http://localhost:5102
 
-GET {{SouqPlusAPI_HostAddress}}/weatherforecast/
+# ==========================================
+# AUTHENTICATION & REGISTRATION
+# ==========================================
+
+### Register Customer User
+# @name RegisterCustomer
+POST {{SouqPlusAPI_HostAddress}}/api/Customer/register
+Content-Type: application/json
+
+{
+  "Name": "Customer Test",
+  "Email": "customer_test@example.com",
+  "PhonNumber": "0790000001",
+  "Password": "Password@123",
+  "BirthDate": "2000-01-01T00:00:00Z"
+}
+
+### Register Vendor User
+# @name RegisterVendor
+POST {{SouqPlusAPI_HostAddress}}/api/Vendor/Register
+Content-Type: application/json
+
+{
+  "VendorName": "Vendor Test",
+  "StoreName": "Test Store",
+  "Phone": "0790000002",
+  "Email": "vendor_test@example.com",
+  "Password": "Password@123",
+  "Description": "Test Store Description",
+  "Logo": "uploads/logos/default.png"
+}
+
+### Login Customer
+# @name LoginCustomer
+POST {{SouqPlusAPI_HostAddress}}/api/Authentication/login
+Content-Type: application/json
+
+{
+  "Username": "customer_test@example.com",
+  "Password": "Password@123"
+}
+
+### Login Vendor
+# @name LoginVendor
+POST {{SouqPlusAPI_HostAddress}}/api/Authentication/login
+Content-Type: application/json
+
+{
+  "Username": "vendor_test@example.com",
+  "Password": "Password@123"
+}
+
+### Login Admin
+# @name LoginAdmin
+POST {{SouqPlusAPI_HostAddress}}/api/Authentication/login
+Content-Type: application/json
+
+{
+  "Username": "admin@bsf.com",
+  "Password": "Admin@123"
+}
+
+# ==========================================
+# JWT TOKENS (Paste your generated tokens here)
+# ==========================================
+@CustomerToken = PASTE_CUSTOMER_TOKEN_HERE
+@VendorToken = PASTE_VENDOR_TOKEN_HERE
+@AdminToken = PASTE_ADMIN_TOKEN_HERE
+
+# ==========================================
+# CATEGORY MANAGEMENT (Admin Only for Mutations)
+# ==========================================
+
+### Create Category (Admin Only)
+# @name CreateCategory
+POST {{SouqPlusAPI_HostAddress}}/api/Category/Create
+Content-Type: application/json
+Authorization: Bearer {{AdminToken}}
+
+{
+  "Name": "Electronics",
+  "Image": "uploads/categories/electronics.png",
+  "IsActive": true,
+  "ParentId": null,
+  "CommissionRate": 0.08
+}
+
+### Get All Categories
+GET {{SouqPlusAPI_HostAddress}}/api/Category/GetAll
 Accept: application/json
 
-###
+### Get Category By ID
+# Change ID dynamically (e.g. /1)
+GET {{SouqPlusAPI_HostAddress}}/api/Category/GetById/1
+Accept: application/json
+
+### Get Sub Categories
+# Change parent ID dynamically
+GET {{SouqPlusAPI_HostAddress}}/api/Category/GetSubCategories/1
+Accept: application/json
+
+### Update Category (Admin Only)
+# Change ID dynamically
+POST {{SouqPlusAPI_HostAddress}}/api/Category/Update/1
+Content-Type: application/json
+Authorization: Bearer {{AdminToken}}
+
+{
+  "Name": "Electronics and Devices",
+  "Image": "uploads/categories/electronics_updated.png",
+  "IsActive": true,
+  "ParentId": null,
+  "CommissionRate": 0.10
+}
+
+### Delete Category (Admin Only)
+# Change ID dynamically
+DELETE {{SouqPlusAPI_HostAddress}}/api/Category/Delete/1
+Authorization: Bearer {{AdminToken}}
+
+
+# ==========================================
+# PRODUCT MANAGEMENT (Vendor Only for Mutations)
+# ==========================================
+
+### Create Product (Vendor Only)
+# Need to use a CategoryId created above (e.g. CategoryId: 1)
+POST {{SouqPlusAPI_HostAddress}}/api/Product/Create
+Content-Type: application/json
+Authorization: Bearer {{VendorToken}}
+
+{
+  "NameProduct": "Smartphone X",
+  "Description": "Latest high-end smartphone with OLED display.",
+  "Price": 999.99,
+  "SalePrice": 899.99,
+  "StockQuantity": 50,
+  "CategoryId": 1,
+  "ImageUrl": "uploads/products/smartphonex.png",
+  "IsActive": true
+}
+
+### Get Product By ID
+# Change ID dynamically
+GET {{SouqPlusAPI_HostAddress}}/api/Product/GetById/1
+Accept: application/json
+
+### Get All Products (Filtered & Paginated)
+POST {{SouqPlusAPI_HostAddress}}/api/Product/GetAll
+Content-Type: application/json
+
+{
+  "PageIndex": 0,
+  "PageSize": 10,
+  "SearchTerm": "Smartphone",
+  "CategoryId": null,
+  "VendorId": null,
+  "MinPrice": null,
+  "MaxPrice": null
+}
+
+### Get My Products (Vendor Only)
+POST {{SouqPlusAPI_HostAddress}}/api/Product/GetMyProducts
+Content-Type: application/json
+Authorization: Bearer {{VendorToken}}
+
+{
+  "PageIndex": 0,
+  "PageSize": 10
+}
+
+### Update Product (Vendor Only)
+# Change ID dynamically
+POST {{SouqPlusAPI_HostAddress}}/api/Product/Update/1
+Content-Type: application/json
+Authorization: Bearer {{VendorToken}}
+
+{
+  "NameProduct": "Smartphone X Pro",
+  "Description": "Upgraded high-end smartphone with 120Hz OLED display.",
+  "Price": 1099.99,
+  "SalePrice": 999.99,
+  "StockQuantity": 45,
+  "CategoryId": 1,
+  "ImageUrl": "uploads/products/smartphonexpro.png",
+  "IsActive": true
+}
+
+### Add Product Image (Vendor Only)
+# Change Product ID dynamically
+POST {{SouqPlusAPI_HostAddress}}/api/Product/AddImage/1
+Content-Type: application/json
+Authorization: Bearer {{VendorToken}}
+
+{
+  "ImageUrl": "uploads/products/smartphonex_gallery1.png",
+  "IsPrimary": false
+}
+
+### Delete Product Image (Vendor Only)
+# Change Image ID dynamically
+DELETE {{SouqPlusAPI_HostAddress}}/api/Product/DeleteImage/1
+Authorization: Bearer {{VendorToken}}
+
+### Delete Product (Vendor or Admin Only)
+# Change ID dynamically
+DELETE {{SouqPlusAPI_HostAddress}}/api/Product/Delete/1
+Authorization: Bearer {{VendorToken}}
+
+
+# ==========================================
+# ADDRESS MANAGEMENT
+# ==========================================
+
+### Add Shipping Address
+POST {{SouqPlusAPI_HostAddress}}/api/Address/Add
+Content-Type: application/json
+Authorization: Bearer {{CustomerToken}}
+
+{
+  "City": "Amman",
+  "Street": "Queen Rania St",
+  "Building": "Building 45"
+}
+
+### Get My Shipping Addresses
+GET {{SouqPlusAPI_HostAddress}}/api/Address/GetMyAddresses
+Authorization: Bearer {{CustomerToken}}
+
+### Get Address By ID
+# Change ID dynamically
+GET {{SouqPlusAPI_HostAddress}}/api/Address/GetById/1
+Authorization: Bearer {{CustomerToken}}
+
+### Update Address
+# Change ID dynamically
+POST {{SouqPlusAPI_HostAddress}}/api/Address/Update/1
+Content-Type: application/json
+Authorization: Bearer {{CustomerToken}}
+
+{
+  "City": "Amman",
+  "Street": "Al-Madina Al-Munawwara St",
+  "Building": "Building 12B"
+}
+
+### Delete Address
+# Change ID dynamically
+DELETE {{SouqPlusAPI_HostAddress}}/api/Address/Delete/1
+Authorization: Bearer {{CustomerToken}}
+
+
+# ==========================================
+# CART MANAGEMENT (Customer Only)
+# ==========================================
+
+### Add Product to Cart
+POST {{SouqPlusAPI_HostAddress}}/api/Cart/AddToCart
+Content-Type: application/json
+Authorization: Bearer {{CustomerToken}}
+
+{
+  "ProductId": 1,
+  "Quantity": 2
+}
+
+### Get My Cart
+GET {{SouqPlusAPI_HostAddress}}/api/Cart/GetMyCart
+Authorization: Bearer {{CustomerToken}}
+
+### Update Cart Item Quantity
+# Change CartItemId dynamically
+POST {{SouqPlusAPI_HostAddress}}/api/Cart/UpdateItem/1
+Content-Type: application/json
+Authorization: Bearer {{CustomerToken}}
+
+{
+  "Quantity": 3
+}
+
+### Remove Cart Item
+# Change CartItemId dynamically
+DELETE {{SouqPlusAPI_HostAddress}}/api/Cart/RemoveItem/1
+Authorization: Bearer {{CustomerToken}}
+
+### Clear Cart
+DELETE {{SouqPlusAPI_HostAddress}}/api/Cart/Clear
+Authorization: Bearer {{CustomerToken}}
+
+
+# ==========================================
+# ORDER MANAGEMENT & CHECKOUT
+# ==========================================
+
+### Checkout Cart
+POST {{SouqPlusAPI_HostAddress}}/api/Order/Checkout
+Content-Type: application/json
+Authorization: Bearer {{CustomerToken}}
+
+{
+  "AddressId": 1,
+  "PaymentMethod": "CreditCard"
+}
+
+### Get My Orders (Customer Only)
+POST {{SouqPlusAPI_HostAddress}}/api/Order/GetMyOrders
+Content-Type: application/json
+Authorization: Bearer {{CustomerToken}}
+
+{
+  "PageIndex": 0,
+  "PageSize": 10,
+  "OrderStatus": null,
+  "SearchTerm": null
+}
+
+### Get Order Details By ID (Customer/Vendor/Admin)
+# Change OrderId dynamically
+GET {{SouqPlusAPI_HostAddress}}/api/Order/GetById/1
+Authorization: Bearer {{CustomerToken}}
+
+### Get Vendor Order Items (Vendor Only)
+POST {{SouqPlusAPI_HostAddress}}/api/Order/GetVendorOrderItems
+Content-Type: application/json
+Authorization: Bearer {{VendorToken}}
+
+{
+  "PageIndex": 0,
+  "PageSize": 10,
+  "OrderStatusRole": null
+}
+
+### Update Order Item Status (Vendor Only)
+# Change OrderItemId dynamically. Status: 0=Pending, 1=Processing, 2=Shipped, 3=Delivered
+POST {{SouqPlusAPI_HostAddress}}/api/Order/UpdateItemStatus/1
+Content-Type: application/json
+Authorization: Bearer {{VendorToken}}
+
+{
+  "Status": 1
+}
+
+### Get All Orders (Admin Only)
+POST {{SouqPlusAPI_HostAddress}}/api/Order/GetAllOrders
+Content-Type: application/json
+Authorization: Bearer {{AdminToken}}
+
+{
+  "PageIndex": 0,
+  "PageSize": 10
+}
+
+
+# ==========================================
+# PAYMENT PROCESSING
+# ==========================================
+
+### Get Payment By Order ID
+# Change OrderId dynamically
+GET {{SouqPlusAPI_HostAddress}}/api/Payment/GetByOrderId/1
+Authorization: Bearer {{CustomerToken}}
+
+### Update Payment Status (Admin Only)
+# Status: e.g., "Paid", "Failed", "Refunded"
+POST {{SouqPlusAPI_HostAddress}}/api/Payment/UpdateStatus/1
+Content-Type: application/json
+Authorization: Bearer {{AdminToken}}
+
+{
+  "Status": "Paid",
+  "TransactionId": "TXN9988776655"
+}
+
+### Get All Payments (Admin Only)
+POST {{SouqPlusAPI_HostAddress}}/api/Payment/GetAll
+Content-Type: application/json
+Authorization: Bearer {{AdminToken}}
+
+{
+  "PageIndex": 0,
+  "PageSize": 10
+}

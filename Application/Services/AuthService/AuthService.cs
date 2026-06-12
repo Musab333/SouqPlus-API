@@ -1,4 +1,4 @@
-﻿using Application.Repositories;
+using Application.Repositories;
 using Application.Services.AuthService.DTOs;
 using Application.Services.CurrentUserService;
 using Domain.Enitites;
@@ -128,7 +128,13 @@ namespace Application.Services.AuthService
                 new Claim(ClaimTypes.Name, user.Name),
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.MobilePhone, user.Phone),
-                new Claim(ClaimTypes.Role, user.Role.Name),
+                new Claim(ClaimTypes.Role, user.Role.Name.ToLower() switch
+                {
+                    "admin" => "Admin",
+                    "vendor" => "Vendor",
+                    "customer" => "Customer",
+                    _ => user.Role.Name
+                }),
             };
 
             // Add VendorId or CustomerId claim based on the user's role

@@ -1,4 +1,4 @@
-﻿using Application.Services.ClientUserService;
+using Application.Services.ClientUserService;
 using Application.Services.CustomerUserService.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +32,7 @@ namespace SouqPlusAPI.Controllers
             return Ok(response);
         }
 
-        [Authorize(Roles = "User")]
+        [Authorize(Roles = "Customer")]
         [HttpPost("UpdateMyAccount")]
         public async Task<IActionResult> UpdateCustomerUserAccount([FromForm] UpdateCustomerUserRequestTDO requestTDO)
         {

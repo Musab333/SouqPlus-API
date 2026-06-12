@@ -142,12 +142,13 @@ namespace Application.Services.ProductService
 
             var count = await query.CountAsync();
 
-            var result = await query
+            var products = await query
                 .OrderByDescending(p => p.ProductId)
                 .Skip(requestTDO.PageIndex * requestTDO.PageSize)
                 .Take(requestTDO.PageSize)
-                .Select(p => MapToResponse(p))
                 .ToListAsync();
+
+            var result = products.Select(MapToResponse).ToList();
 
             return new PaginationResponseDTO<GetProductResponseTDO>
             {
