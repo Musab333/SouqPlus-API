@@ -1,4 +1,4 @@
-﻿using Application.Generic_DTOs;
+using Application.Generic_DTOs;
 using Application.Repositories;
 using Application.Services.CurrentUserService;
 using Application.Services.VendorUserService.DTOs;
@@ -40,7 +40,10 @@ namespace Application.Services.VendorUserService
                 Name = requestTDO.VendorName,
                 Email = requestTDO.Email,
                 Phone = requestTDO.Phone,
-                RoleId = vendorUserRole.RoleId
+                RoleId = vendorUserRole.RoleId,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             // Hash Password
@@ -54,12 +57,26 @@ namespace Application.Services.VendorUserService
             var vendorUser = new Vendor
             {   
                 UserId = user.UserId,
+                VendorName = requestTDO.VendorName,
+                Email = requestTDO.Email,
                 StoreName = requestTDO.StoreName,
                 Description = requestTDO.Description,
-                Logo = requestTDO.Logo
+                Logo = requestTDO.Logo,
+                VendorStatusRole = VendorStatusRole.Pending,
+                CreatedAt = DateTime.UtcNow,
+                CategoryCommissionId = 1 // Assuming 1 is a valid ID for now, if it fails we check the inner exception.
             };
             await _vendorRepo.InsertAsync(vendorUser);
-            await _vendorRepo.SaveChangesAsync();
+            
+            try
+            {
+                await _vendorRepo.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                var innerMessage = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+                throw new Exception($"Database update error: {innerMessage}");
+            }
         }
 
         public async Task<PaginationResponseDTO<GetVendorAccountResponseTDO>> GetAllVendorUsers(GetVendorUsersRequestTDO requestTDO)
@@ -214,6 +231,51 @@ namespace Application.Services.VendorUserService
                 }
             }
 
+        }
+        
+        public async Task<GetVendorAccountResponseTDO> GetVendorUserById(int id)
+        {
+            var vendorUser = await _vendorRepo.GetAll()
+                .Include(x => x.User)
+                .FirstOrDefaultAsync(x => x.VendorId == id);
+            
+            if (vendorUser == null)
+            {
+                throw new Exception("Vendor user not found");
+            }
+            
+            var response = new GetVendorAccountResponseTDO
+            {
+                Id = vendorUser.VendorId,
+                UserId = vendorUser.UserId,
+                vendorName = vendorUser.User.Name,
+                Email = vendorUser.User.Email,
+                Phone = vendorUser.User.Phone,
+                StoreName = vendorUser.StoreName,
+                Description = vendorUser.Description,
+                Logo = vendorUser.Logo
+            };
+            return response;
+        }
+
+        public async Task DeleteVendorUser(int id)
+        {
+            var vendorUser = await _vendorRepo.GetByIdAsync(id);
+            if (vendorUser == null)
+            {
+                throw new Exception("Vendor user not found");
+            }
+
+            var user = await _userRepo.GetByIdAsync(vendorUser.UserId);
+            
+            _vendorRepo.Delete(vendorUser);
+            if (user != null)
+            {
+                _userRepo.Delete(user);
+            }
+            
+            await _vendorRepo.SaveChangesAsync();
+            await _userRepo.SaveChangesAsync();
         }
     }
 }

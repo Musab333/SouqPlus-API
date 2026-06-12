@@ -3,6 +3,14 @@ using Application.Services.AuthService;
 using Application.Services.ClientUserService;
 using Application.Services.CurrentUserService;
 using Application.Services.LookupService;
+using Application.Services.VendorUserService;
+using Application.Services.CategoryService;
+using Application.Services.FileService;
+using Application.Services.ProductService;
+using Application.Services.AddressService;
+using Application.Services.CartService;
+using Application.Services.OrderService;
+using Application.Services.PaymentService;
 using Infrastructure.Context;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
@@ -55,7 +63,7 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "BSF API",
+        Title = "SouqPlus API",
         Version = "v1"
     });
 
@@ -90,6 +98,14 @@ builder.Services.AddScoped(typeof(ICurrentUserService), typeof(CurrentUserServic
 builder.Services.AddScoped(typeof(IAuthService), typeof(AuthService));
 //builder.Services.AddScoped(typeof(ILookupService), typeof(ILookupService));
 builder.Services.AddScoped(typeof(ICustomerUserService), typeof(CustomerUserService));
+builder.Services.AddScoped(typeof(IVendorUserService), typeof(VendorUserService));
+builder.Services.AddScoped(typeof(ICategoryService), typeof(CategoryService));
+builder.Services.AddScoped(typeof(IFileService), typeof(FileService));
+builder.Services.AddScoped(typeof(IProductService), typeof(ProductService));
+builder.Services.AddScoped(typeof(IAddressService), typeof(AddressService));
+builder.Services.AddScoped(typeof(ICartService), typeof(CartService));
+builder.Services.AddScoped(typeof(IOrderService), typeof(OrderService));
+builder.Services.AddScoped(typeof(IPaymentService), typeof(PaymentService));
 
 
 // CORS Policy
@@ -113,6 +129,8 @@ app.UseCors("AllowAll");
 
 app.UseSwagger();
 app.UseSwaggerUI();
+
+app.UseStaticFiles(); // Enable serving static uploaded files
 
 // Configure the HTTP request pipeline.
 

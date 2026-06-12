@@ -23,7 +23,8 @@ namespace SouqPlusAPI.Controllers
             return Ok();
         }
 
-        [Authorize(Roles = "User")]
+        //[Authorize(Roles = "User")]
+        [Authorize(Roles = "Customer")]
         [HttpGet("MyAccount")]
         public async Task<IActionResult> GetMyAccount()
         {

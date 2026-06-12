@@ -1,11 +1,9 @@
-﻿using Application.Services.VendorUserService;
+using Application.Services.VendorUserService;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace SouqPlusAPI.Controllers
 {
-    [Authorize(Roles = "Admin")]
     [Route("api/[controller]")]
     [ApiController]
     public class VendorController : ControllerBase
@@ -15,7 +13,8 @@ namespace SouqPlusAPI.Controllers
         {
             _vendorUserService = vendorUserService;
         }
-        
+
+        [AllowAnonymous]
         [HttpPost("Register")]
         public async Task<IActionResult> RegisterVendorUser([FromBody] Application.Services.VendorUserService.DTOs.VendorUserRegistrationRequestTDO requestTDO)
         {
@@ -23,6 +22,7 @@ namespace SouqPlusAPI.Controllers
             return Ok();
         }
 
+        [Authorize(Roles = "Vendor")]
         [HttpGet("GetMyAccount")]
         public async Task<IActionResult> GetMyAccount()
         {
@@ -38,6 +38,7 @@ namespace SouqPlusAPI.Controllers
             return Ok();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("GetAllVendorUsers")]
         public async Task<IActionResult> GetAllVendorUsers([FromBody] Application.Services.VendorUserService.DTOs.GetVendorUsersRequestTDO requestTDO)
         {
@@ -45,26 +46,22 @@ namespace SouqPlusAPI.Controllers
             return Ok(response);
         }
 
-        //[HttpGet("GetVendorUserById/{id}")]
-        //public async Task<IActionResult> GetVendorUserById(int id)
-        //{
-        //    var response = await _vendorUserService.GetVendorUserById(id);
-        //    return Ok(response);
-        //}
+        [Authorize(Roles = "Admin")]
+        [HttpGet("GetVendorUserById/{id}")]
+        public async Task<IActionResult> GetVendorUserById(int id)
+        {
+            var response = await _vendorUserService.GetVendorUserById(id);
+            return Ok(response);
+        }
 
-        //[HttpDelete("DeleteVendorUser/{id}")]
-        //public async Task<IActionResult> DeleteVendorUser(int id)
-        //{
-        //    await _vendorUserService.DeleteVendorUser(id);
-        //    return Ok();
-        //}
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("DeleteVendorUser/{id}")]
+        public async Task<IActionResult> DeleteVendorUser(int id)
+        {
+            await _vendorUserService.DeleteVendorUser(id);
+            return Ok();
+        }
 
-        //[HttpPost("ChangeVendorUserPassword")]
-        //public async Task<IActionResult> ChangeVendorUserPassword([FromBody] Application.Services.VendorUserService.DTOs.ChangeVendorUserPasswordRequestTDO requestTDO)
-        //{
-        //    await _vendorUserService.ChangeVendorUserPassword(requestTDO);
-        //    return Ok();
-        //}
 
     }
 }
