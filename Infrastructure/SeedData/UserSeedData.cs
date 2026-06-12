@@ -1,4 +1,4 @@
-﻿using Domain.Enitites;
+using Domain.Enitites;
 using Domain.Enums;
 using Infrastructure.Context;
 using Microsoft.AspNetCore.Identity;
@@ -43,6 +43,35 @@ namespace Infrastructure.SeedData
                     user.PasswordHash = passwordHasher.HashPassword(user, adminPassword);
 
                     context.Users.Add(user);
+                    context.SaveChanges();
+                }
+
+                // Categories Seed Data // لإنشاء فئة عمولة افتراضية ("General") بمجرد إنشاء قاعدة البيانات. 
+                // هذا يضمن وجود السجل رقم 1 وبالتالي نجاح تسجيل البائعين فوراً وبدون أي أخطاء.  // 
+                if (!context.Categories.Any())
+                {
+                    var category = new Category
+                    {
+                        Name = "General",
+                        Image = "uploads/categories/general.png",
+                        IsActive = true,
+                        CategoryCommissionId = 0
+                    };
+                    context.Categories.Add(category);
+                    context.SaveChanges();
+
+                    var commissionRate = new CategoryCommissionRate
+                    {
+                        CategoryId = category.CategoryId,
+                        CategoryName = category.Name,
+                        CommissionRate = 0.10M,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    context.CategoryCommissionRates.Add(commissionRate);
+                    context.SaveChanges();
+
+                    category.CategoryCommissionId = commissionRate.CategoryCommissionId;
+                    context.Categories.Update(category);
                     context.SaveChanges();
                 }
             }
