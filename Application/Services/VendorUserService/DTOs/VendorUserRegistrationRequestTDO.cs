@@ -1,10 +1,10 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.Services.VendorUserService.DTOs
 {
     public class VendorUserRegistrationRequestTDO
     {
-        public int VendorId { get; set; }
+        //public int VendorId { get; set; }
 
         public string VendorName { get; set; }
 
@@ -19,5 +19,7 @@ namespace Application.Services.VendorUserService.DTOs
         public string? Description { get; set; }
 
         public string? Logo { get; set; }
+
+        //public int CategoryCommissionId { get; set; }
     }
 }

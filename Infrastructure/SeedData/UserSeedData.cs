@@ -46,33 +46,41 @@ namespace Infrastructure.SeedData
                     context.SaveChanges();
                 }
 
-                // Categories Seed Data // لإنشاء فئة عمولة افتراضية ("General") بمجرد إنشاء قاعدة البيانات. 
-                // هذا يضمن وجود السجل رقم 1 وبالتالي نجاح تسجيل البائعين فوراً وبدون أي أخطاء.  // 
-                if (!context.Categories.Any())
+                // Seed CategoryCommissionRates independently
+                if (!context.CategoryCommissionRates.Any())
                 {
-                    var category = new Category
+                    // First ensure a General category exists
+                    var generalCategory = context.Categories.FirstOrDefault(c => c.Name == "General");
+                    if (generalCategory == null)
                     {
-                        Name = "General",
-                        Image = "uploads/categories/general.png",
-                        IsActive = true,
-                        CategoryCommissionId = 0
-                    };
-                    context.Categories.Add(category);
-                    context.SaveChanges();
+                        generalCategory = new Category
+                        {
+                            Name = "General",
+                            Image = "uploads/categories/general.png",
+                            IsActive = true,
+                            CategoryCommissionId = 0
+                        };
+                        context.Categories.Add(generalCategory);
+                        context.SaveChanges();
+                    }
 
                     var commissionRate = new CategoryCommissionRate
                     {
-                        CategoryId = category.CategoryId,
-                        CategoryName = category.Name,
+                        CategoryId = generalCategory.CategoryId,
+                        CategoryName = generalCategory.Name,
                         CommissionRate = 0.10M,
                         CreatedAt = DateTime.UtcNow
                     };
                     context.CategoryCommissionRates.Add(commissionRate);
                     context.SaveChanges();
 
-                    category.CategoryCommissionId = commissionRate.CategoryCommissionId;
-                    context.Categories.Update(category);
-                    context.SaveChanges();
+                    // Update the category to point to the commission rate
+                    if (generalCategory.CategoryCommissionId == 0)
+                    {
+                        generalCategory.CategoryCommissionId = commissionRate.CategoryCommissionId;
+                        context.Categories.Update(generalCategory);
+                        context.SaveChanges();
+                    }
                 }
             }
         }

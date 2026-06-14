@@ -149,10 +149,18 @@ namespace Infrastructure.Migrations
                     b.Property<decimal>("CommissionRate")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("VendorId")
+                        .HasColumnType("int");
+
                     b.HasKey("CategoryCommissionId");
 
                     b.HasIndex("CategoryId")
                         .IsUnique();
+
+                    b.HasIndex("VendorId");
 
                     b.ToTable("CategoryCommissionRates");
                 });
@@ -475,12 +483,6 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VendorId"));
 
-                    b.Property<int>("CategoryCommissionId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CommissionRateCategoryCommissionId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -511,8 +513,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("VendorId");
-
-                    b.HasIndex("CommissionRateCategoryCommissionId");
 
                     b.HasIndex("UserId");
 
@@ -577,6 +577,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("Domain.Enitites.CategoryCommissionRate", "CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Domain.Enitites.Vendor", null)
+                        .WithMany("CategoryCommissionRates")
+                        .HasForeignKey("VendorId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Category");
                 });
@@ -695,19 +700,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Enitites.Vendor", b =>
                 {
-                    b.HasOne("Domain.Enitites.CategoryCommissionRate", "CommissionRate")
-                        .WithMany()
-                        .HasForeignKey("CommissionRateCategoryCommissionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Domain.Enitites.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("CommissionRate");
 
                     b.Navigation("User");
                 });
@@ -753,6 +750,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Enitites.Vendor", b =>
                 {
+                    b.Navigation("CategoryCommissionRates");
+
                     b.Navigation("Products");
                 });
 #pragma warning restore 612, 618

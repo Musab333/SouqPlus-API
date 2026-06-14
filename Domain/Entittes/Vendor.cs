@@ -27,12 +27,13 @@ namespace Domain.Enitites
         public DateTime CreatedAt { get; set; }
 
         // Navigation
-        public int CategoryCommissionId { get; set; }
-        public CategoryCommissionRate CommissionRate { get; set; } // %5 - %10 - %15
+        //public int CategoryCommissionId { get; set; }
+        //public CategoryCommissionRate CommissionRate { get; set; } // %5 - %10 - %15
 
         public int UserId { get; set; }
         public User User { get; set; }
         public ICollection<Product> Products { get; set; }
+        public ICollection<CategoryCommissionRate> CategoryCommissionRates { get; set; }
     }
 
 }

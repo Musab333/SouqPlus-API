@@ -14,14 +14,16 @@ namespace Application.Services.VendorUserService
         private readonly IGenericRrepository<User> _userRepo;
         private readonly IGenericRrepository<Vendor> _vendorRepo;
         private readonly IGenericRrepository<Role> _roleRepo;
+        private readonly IGenericRrepository<CategoryCommissionRate> _commissionRateRepo;
         private readonly ICurrentUserService _currentUserService;
         //private readonly IFileService _fileService;
         //private readonly IGenericRrepository<Order> _orderRepo;
-        public VendorUserService(IGenericRrepository<User> userRepo, IGenericRrepository<Role> roleRepo, IGenericRrepository<Vendor> vendorRepo, ICurrentUserService currentUserService)
+        public VendorUserService(IGenericRrepository<User> userRepo, IGenericRrepository<Role> roleRepo, IGenericRrepository<Vendor> vendorRepo, IGenericRrepository<CategoryCommissionRate> commissionRateRepo, ICurrentUserService currentUserService)
         {
             _vendorRepo = vendorRepo;
             _userRepo = userRepo;
             _roleRepo = roleRepo;
+            _commissionRateRepo = commissionRateRepo;
             _currentUserService = currentUserService;
             //_fileService = fileService;
             //_orderRepo = orderRepo;
@@ -53,6 +55,13 @@ namespace Application.Services.VendorUserService
             await _userRepo.InsertAsync(user);
             await _userRepo.SaveChangesAsync();
 
+            // Validate CategoryCommissionId exists
+            //var commissionRate = await _commissionRateRepo.GetByIdAsync(requestTDO.CategoryCommissionId);
+            //if (commissionRate == null)
+            //{
+            //    throw new Exception($"CategoryCommissionRate with ID {requestTDO.CategoryCommissionId} not found.");
+            //}
+
             // Create Vendor
             var vendorUser = new Vendor
             {   
@@ -64,7 +73,7 @@ namespace Application.Services.VendorUserService
                 Logo = requestTDO.Logo,
                 VendorStatusRole = VendorStatusRole.Pending,
                 CreatedAt = DateTime.UtcNow,
-                CategoryCommissionId = 1 // Assuming 1 is a valid ID for now, if it fails we check the inner exception.
+                //CategoryCommissionId = requestTDO.CategoryCommissionId
             };
             await _vendorRepo.InsertAsync(vendorUser);
             
