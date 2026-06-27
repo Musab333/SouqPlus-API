@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الطلبات | SouqPlus</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <div class="col-md-2 d-none d-md-block">
+                <div class="sidebar">
+                    <div class="sidebar-logo"><i class="fas fa-store"></i><span>SouqPlus</span></div>
+                    <nav class="nav flex-column" id="sidebarNav"></nav>
+                </div>
+            </div>
+
+            <div class="col-md-10">
+                <header class="content-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0">إدارة الطلبات</h5>
+                        <p class="text-muted text-xs mb-0">عرض وتصفية جميع طلبات المتجر</p>
+                    </div>
+                    <div class="user-badge">
+                        <img src="" id="userAvatar" class="user-img" alt="User">
+                        <div class="d-none d-lg-block me-2">
+                            <div class="fw-bold text-xs" id="displayName">...</div>
+                            <div class="text-muted" style="font-size: 10px;" id="displayRole">...</div>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="dashboard-container">
+                    <div class="filter-card">
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label text-xs fw-bold text-uppercase text-muted">بحث</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted small"></i></span>
+                                    <input type="text" id="searchTerm" class="form-control" placeholder="رقم الطلب أو البحث...">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-xs fw-bold text-uppercase text-muted">حالة الطلب</label>
+                                <select id="orderStatusFilter" class="form-select">
+                                    <option value="">جميع الحالات</option>
+                                    <option value="Pending">قيد الانتظار</option>
+                                    <option value="Processing">قيد المعالجة</option>
+                                    <option value="Shipped">تم الشحن</option>
+                                    <option value="Delivered">تم التسليم</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button class="btn btn-outline-primary w-100" onclick="resetFilters()">
+                                    <i class="fas fa-sync-alt me-2"></i> إعادة تعيين
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-card overflow-hidden mt-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>رقم الطلب</th>
+                                        <th>المجموع</th>
+                                        <th>العناصر</th>
+                                        <th>التاريخ</th>
+                                        <th>حالة الطلب</th>
+                                        <th>حالة الدفع</th>
+                                        <th class="text-end">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ordersTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-footer">
+                            <span class="text-muted text-xs" id="paginationInfo">...</span>
+                            <nav><ul class="pagination pagination-sm mb-0" id="paginationControls"></ul></nav>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">تفاصيل الطلب</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="orderModalBody">
+                    <div class="text-center py-4"><div class="spinner-border text-primary spinner-border-sm"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let currentPage = 0;
+        const pageSize = 10;
+        let searchTerm = '';
+        let orderStatus = '';
+        let orderModal = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!initPage('orders')) return;
+
+            let timeout = null;
+            document.getElementById('searchTerm').addEventListener('input', (e) => {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    searchTerm = e.target.value;
+                    currentPage = 0;
+                    loadOrders();
+                }, 500);
+            });
+
+            document.getElementById('orderStatusFilter').addEventListener('change', (e) => {
+                orderStatus = e.target.value;
+                currentPage = 0;
+                loadOrders();
+            });
+
+            loadOrders();
+        });
+
+        async function loadOrders() {
+            showTableLoading('ordersTableBody', 7);
+            try {
+                const data = await ApiService.getAllOrders({
+                    pageIndex: currentPage,
+                    pageSize,
+                    searchTerm: searchTerm || null,
+                    orderStatus: orderStatus || null
+                });
+
+                const items = data.items || data.Items || [];
+                const count = data.count || data.Count || 0;
+                renderTable(items);
+                renderPagination('paginationControls', 'paginationInfo', currentPage, count, pageSize, 'changePage');
+            } catch (error) {
+                showTableError('ordersTableBody', 'تعذّر تحميل الطلبات', 7);
+            }
+        }
+
+        function renderTable(items) {
+            const body = document.getElementById('ordersTableBody');
+            if (!items.length) {
+                body.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">لا توجد طلبات</td></tr>';
+                return;
+            }
+
+            body.innerHTML = items.map(order => {
+                const orderId = pick(order, 'orderId', 'OrderId');
+                const orderNum = pick(order, 'orderNumber', 'OrderNumber') || `#${orderId}`;
+                const total = pick(order, 'total', 'Total');
+                const itemsCount = pick(order, 'itemsCount', 'ItemsCount');
+                const created = pick(order, 'createdAt', 'CreatedAt');
+                const status = pick(order, 'orderStatus', 'OrderStatus') || '—';
+                const payment = pick(order, 'paymentStatus', 'PaymentStatus') || '—';
+
+                return `
+                    <tr>
+                        <td class="fw-600">${orderNum}</td>
+                        <td class="fw-600 text-primary">${formatCurrency(total)}</td>
+                        <td><span class="badge-purple">${itemsCount}</span></td>
+                        <td class="text-muted text-xs">${formatDate(created)}</td>
+                        <td><span class="badge-status ${getOrderStatusBadge(status)}">${status}</span></td>
+                        <td><span class="badge-status ${getPaymentStatusBadge(payment)}">${payment}</span></td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewOrder(${orderId})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function changePage(page) {
+            if (page < 0) return;
+            currentPage = page;
+            loadOrders();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchTerm').value = '';
+            document.getElementById('orderStatusFilter').value = '';
+            searchTerm = '';
+            orderStatus = '';
+            currentPage = 0;
+            loadOrders();
+        }
+
+        async function viewOrder(id) {
+            if (!orderModal) orderModal = new bootstrap.Modal(document.getElementById('orderModal'));
+            document.getElementById('orderModalBody').innerHTML =
+                '<div class="text-center py-4"><div class="spinner-border text-primary spinner-border-sm"></div></div>';
+            orderModal.show();
+
+            try {
+                const order = await ApiService.getOrderById(id);
+                const items = order.items || order.Items || order.orderItems || order.OrderItems || [];
+
+                document.getElementById('orderModalBody').innerHTML = `
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4"><strong>رقم الطلب:</strong> ${pick(order, 'orderNumber', 'OrderNumber') || id}</div>
+                        <div class="col-md-4"><strong>الحالة:</strong> <span class="badge-status ${getOrderStatusBadge(pick(order, 'orderStatus', 'OrderStatus'))}">${pick(order, 'orderStatus', 'OrderStatus')}</span></div>
+                        <div class="col-md-4"><strong>الدفع:</strong> <span class="badge-status ${getPaymentStatusBadge(pick(order, 'paymentStatus', 'PaymentStatus'))}">${pick(order, 'paymentStatus', 'PaymentStatus')}</span></div>
+                        <div class="col-md-4"><strong>المجموع:</strong> ${formatCurrency(pick(order, 'subtotal', 'Subtotal'))}</div>
+                        <div class="col-md-4"><strong>الشحن:</strong> ${formatCurrency(pick(order, 'shippingFee', 'ShippingFee'))}</div>
+                        <div class="col-md-4"><strong>الإجمالي:</strong> <span class="text-primary fw-bold">${formatCurrency(pick(order, 'total', 'Total'))}</span></div>
+                    </div>
+                    ${items.length ? `
+                        <table class="table table-sm">
+                            <thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th></tr></thead>
+                            <tbody>
+                                ${items.map(item => `
+                                    <tr>
+                                        <td>${pick(item, 'productName', 'ProductName') || pick(item, 'nameProduct', 'NameProduct') || '—'}</td>
+                                        <td>${pick(item, 'quantity', 'Quantity')}</td>
+                                        <td>${formatCurrency(pick(item, 'priceSnapshot', 'PriceSnapshot') || pick(item, 'total', 'Total'))}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p class="text-muted">لا توجد عناصر</p>'}
+                `;
+            } catch (error) {
+                document.getElementById('orderModalBody').innerHTML = '<p class="text-danger text-center">تعذّر تحميل التفاصيل</p>';
+            }
+        }
+    </script>
+</body>
+
+</html>

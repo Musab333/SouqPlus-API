@@ -1,16 +1,15 @@
 using Application.Repositories;
+using Application.Services.AddressService;
 using Application.Services.AuthService;
+using Application.Services.CartService;
+using Application.Services.CategoryService;
 using Application.Services.ClientUserService;
 using Application.Services.CurrentUserService;
-using Application.Services.LookupService;
-using Application.Services.VendorUserService;
-using Application.Services.CategoryService;
 using Application.Services.FileService;
-using Application.Services.ProductService;
-using Application.Services.AddressService;
-using Application.Services.CartService;
 using Application.Services.OrderService;
 using Application.Services.PaymentService;
+using Application.Services.ProductService;
+using Application.Services.VendorUserService;
 using Infrastructure.Context;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
@@ -91,8 +90,7 @@ builder.Services.AddSwaggerGen(c =>
     c.AddSecurityRequirement(securityReq);
 });
 
-
-// Services & Generic Repository Dependency Injection  
+// Services & Generic Repository Dependency Injection
 builder.Services.AddScoped(typeof(IGenericRrepository<>), typeof(GenericRrepository<>));
 builder.Services.AddScoped(typeof(ICurrentUserService), typeof(CurrentUserService));
 builder.Services.AddScoped(typeof(IAuthService), typeof(AuthService));
@@ -136,6 +134,7 @@ app.UseStaticFiles(); // Enable serving static uploaded files
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

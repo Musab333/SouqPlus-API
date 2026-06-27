@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التصنيفات | SouqPlus</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <div class="col-md-2 d-none d-md-block">
+                <div class="sidebar">
+                    <div class="sidebar-logo"><i class="fas fa-store"></i><span>SouqPlus</span></div>
+                    <nav class="nav flex-column" id="sidebarNav"></nav>
+                </div>
+            </div>
+
+            <div class="col-md-10">
+                <header class="content-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0">إدارة التصنيفات</h5>
+                        <p class="text-muted text-xs mb-0">إنشاء وتعديل تصنيفات المنتجات</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <button class="btn btn-primary btn-sm" onclick="openCategoryModal()">
+                            <i class="fas fa-plus me-1"></i> إضافة تصنيف
+                        </button>
+                        <div class="user-badge">
+                            <img src="" id="userAvatar" class="user-img" alt="User">
+                            <div class="d-none d-lg-block me-2">
+                                <div class="fw-bold text-xs" id="displayName">...</div>
+                                <div class="text-muted" style="font-size: 10px;" id="displayRole">...</div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="dashboard-container">
+                    <div class="table-card overflow-hidden mt-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>التصنيف</th>
+                                        <th>التصنيف الأب</th>
+                                        <th>المنتجات</th>
+                                        <th>نسبة العمولة</th>
+                                        <th>الحالة</th>
+                                        <th class="text-end">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="categoriesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="categoryModalTitle">إضافة تصنيف</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="categoryId">
+                    <div class="mb-3">
+                        <label class="form-label">اسم التصنيف</label>
+                        <input type="text" id="categoryName" class="form-control" placeholder="مثال: إلكترونيات">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">رابط الصورة</label>
+                        <input type="text" id="categoryImage" class="form-control" placeholder="uploads/categories/image.png">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">التصنيف الأب (اختياري)</label>
+                        <select id="categoryParent" class="form-select">
+                            <option value="">— بدون تصنيف أب —</option>
+                        </select>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">نسبة العمولة (%)</label>
+                            <input type="number" id="categoryCommission" class="form-control" value="10" min="0" max="100" step="0.01">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">الحالة</label>
+                            <select id="categoryActive" class="form-select">
+                                <option value="true">نشط</option>
+                                <option value="false">غير نشط</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCategory()">حفظ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let categoryModal = null;
+        let allCategories = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!initPage('categories')) return;
+            categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
+            loadCategories();
+        });
+
+        async function loadCategories() {
+            showTableLoading('categoriesTableBody', 6);
+            try {
+                allCategories = await ApiService.getAllCategories();
+                populateParentSelect();
+                renderTable(allCategories);
+            } catch (error) {
+                showTableError('categoriesTableBody', 'تعذّر تحميل التصنيفات', 6);
+            }
+        }
+
+        function populateParentSelect() {
+            const select = document.getElementById('categoryParent');
+            select.innerHTML = '<option value="">— بدون تصنيف أب —</option>';
+            allCategories.forEach(cat => {
+                const id = pick(cat, 'categoryId', 'CategoryId');
+                const name = pick(cat, 'name', 'Name');
+                select.innerHTML += `<option value="${id}">${name}</option>`;
+            });
+        }
+
+        function renderTable(categories, isChild = false) {
+            const body = document.getElementById('categoriesTableBody');
+            let rows = '';
+
+            categories.forEach(cat => {
+                const id = pick(cat, 'categoryId', 'CategoryId');
+                const name = pick(cat, 'name', 'Name');
+                const image = pick(cat, 'image', 'Image');
+                const parentName = pick(cat, 'parentName', 'ParentName') || '—';
+                const productsCount = pick(cat, 'productsCount', 'ProductsCount') || 0;
+                const commission = pick(cat, 'commissionRate', 'CommissionRate');
+                const isActive = pick(cat, 'isActive', 'IsActive');
+                const children = cat.children || cat.Children || [];
+
+                const prefix = isChild ? '— ' : '';
+                const statusBadge = isActive
+                    ? '<span class="badge-status bg-completed">نشط</span>'
+                    : '<span class="badge-status bg-cancelled">غير نشط</span>';
+
+                rows += `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="${resolveImageUrl(image, name)}" class="entity-avatar" alt="${name}" onerror="this.src='https://placehold.co/42x42/f3e5f5/9C27B0?text=C'">
+                                <div class="fw-bold">${prefix}${name}</div>
+                            </div>
+                        </td>
+                        <td>${parentName}</td>
+                        <td><span class="badge-purple">${productsCount}</span></td>
+                        <td>${(Number(commission) * 100).toFixed(1)}%</td>
+                        <td>${statusBadge}</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="openCategoryModal(${id})"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteCategory(${id}, '${name.replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+
+                if (children.length) {
+                    rows += renderTableRows(children, true);
+                }
+            });
+
+            if (!isChild) body.innerHTML = rows || '<tr><td colspan="6" class="text-center py-5 text-muted">لا توجد تصنيفات</td></tr>';
+            return rows;
+        }
+
+        function renderTableRows(categories, isChild) {
+            return categories.map(cat => {
+                const id = pick(cat, 'categoryId', 'CategoryId');
+                const name = pick(cat, 'name', 'Name');
+                const image = pick(cat, 'image', 'Image');
+                const parentName = pick(cat, 'parentName', 'ParentName') || '—';
+                const productsCount = pick(cat, 'productsCount', 'ProductsCount') || 0;
+                const commission = pick(cat, 'commissionRate', 'CommissionRate');
+                const isActive = pick(cat, 'isActive', 'IsActive');
+                const prefix = isChild ? '— ' : '';
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="${resolveImageUrl(image, name)}" class="entity-avatar" alt="${name}">
+                                <div class="fw-bold">${prefix}${name}</div>
+                            </div>
+                        </td>
+                        <td>${parentName}</td>
+                        <td><span class="badge-purple">${productsCount}</span></td>
+                        <td>${(Number(commission) * 100).toFixed(1)}%</td>
+                        <td>${isActive ? '<span class="badge-status bg-completed">نشط</span>' : '<span class="badge-status bg-cancelled">غير نشط</span>'}</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="openCategoryModal(${id})"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteCategory(${id}, '${name.replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function openCategoryModal(id = null) {
+            document.getElementById('categoryId').value = id || '';
+            document.getElementById('categoryModalTitle').innerText = id ? 'تعديل تصنيف' : 'إضافة تصنيف';
+
+            if (id) {
+                try {
+                    const cat = await ApiService.getCategoryById(id);
+                    document.getElementById('categoryName').value = pick(cat, 'name', 'Name') || '';
+                    document.getElementById('categoryImage').value = pick(cat, 'image', 'Image') || '';
+                    document.getElementById('categoryParent').value = pick(cat, 'parentId', 'ParentId') || '';
+                    document.getElementById('categoryCommission').value = (Number(pick(cat, 'commissionRate', 'CommissionRate')) * 100).toFixed(2);
+                    document.getElementById('categoryActive').value = pick(cat, 'isActive', 'IsActive') ? 'true' : 'false';
+                } catch (error) {
+                    showToast('تعذّر تحميل التصنيف', 'error');
+                    return;
+                }
+            } else {
+                document.getElementById('categoryName').value = '';
+                document.getElementById('categoryImage').value = '';
+                document.getElementById('categoryParent').value = '';
+                document.getElementById('categoryCommission').value = '10';
+                document.getElementById('categoryActive').value = 'true';
+            }
+
+            categoryModal.show();
+        }
+
+        async function saveCategory() {
+            const id = document.getElementById('categoryId').value;
+            const name = document.getElementById('categoryName').value.trim();
+            const image = document.getElementById('categoryImage').value.trim();
+            const parentVal = document.getElementById('categoryParent').value;
+            const commission = parseFloat(document.getElementById('categoryCommission').value) / 100;
+            const isActive = document.getElementById('categoryActive').value === 'true';
+
+            if (!name) {
+                showToast('يرجى إدخال اسم التصنيف', 'error');
+                return;
+            }
+
+            const data = {
+                Name: name,
+                Image: image || 'uploads/categories/default.png',
+                IsActive: isActive,
+                ParentId: parentVal ? parseInt(parentVal) : null,
+                CommissionRate: commission
+            };
+
+            try {
+                const response = id
+                    ? await ApiService.updateCategory(parseInt(id), data)
+                    : await ApiService.createCategory(data);
+
+                if (response.ok) {
+                    showToast(id ? 'تم تحديث التصنيف' : 'تم إنشاء التصنيف');
+                    categoryModal.hide();
+                    loadCategories();
+                } else {
+                    showToast('فشل حفظ التصنيف', 'error');
+                }
+            } catch (error) {
+                showToast('حدث خطأ أثناء الحفظ', 'error');
+            }
+        }
+
+        async function deleteCategory(id, name) {
+            if (!confirm(`هل تريد حذف التصنيف "${name}"؟`)) return;
+            try {
+                const response = await ApiService.deleteCategory(id);
+                if (response.ok) {
+                    showToast('تم حذف التصنيف');
+                    loadCategories();
+                } else {
+                    showToast('فشل حذف التصنيف', 'error');
+                }
+            } catch (error) {
+                showToast('حدث خطأ أثناء الحذف', 'error');
+            }
+        }
+    </script>
+</body>
+
+</html>

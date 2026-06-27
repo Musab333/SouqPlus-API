@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>البائعون | SouqPlus</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+
+<body>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <div class="col-md-2 d-none d-md-block">
+                <div class="sidebar">
+                    <div class="sidebar-logo"><i class="fas fa-store"></i><span>SouqPlus</span></div>
+                    <nav class="nav flex-column" id="sidebarNav"></nav>
+                </div>
+            </div>
+
+            <div class="col-md-10">
+                <header class="content-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0">إدارة البائعين</h5>
+                        <p class="text-muted text-xs mb-0">عرض جميع البائعين في المنصة</p>
+                    </div>
+                    <div class="user-badge">
+                        <img src="" id="userAvatar" class="user-img" alt="User">
+                        <div class="d-none d-lg-block me-2">
+                            <div class="fw-bold text-xs" id="displayName">...</div>
+                            <div class="text-muted" style="font-size: 10px;" id="displayRole">...</div>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="dashboard-container">
+                    <div class="filter-card">
+                        <label class="form-label text-xs fw-bold text-uppercase text-muted">بحث عن بائع</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted small"></i></span>
+                            <input type="text" id="searchTerm" class="form-control" placeholder="اسم المتجر أو البريد...">
+                        </div>
+                    </div>
+
+                    <div class="table-card overflow-hidden mt-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>البائع / المتجر</th>
+                                        <th>التواصل</th>
+                                        <th>المنتجات</th>
+                                        <th>إجراءات</th>
+                                        <th class="text-end">المعرّف</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vendorsTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-footer">
+                            <span class="text-muted text-xs" id="paginationInfo">...</span>
+                            <nav><ul class="pagination pagination-sm mb-0" id="paginationControls"></ul></nav>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">إعادة تعيين كلمة المرور</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">تعيين كلمة مرور جديدة لـ <strong id="resetUserName"></strong></p>
+                    <input type="hidden" id="resetUserId">
+                    <label class="form-label">كلمة المرور الجديدة</label>
+                    <input type="password" id="newPassword" class="form-control" placeholder="كلمة مرور جديدة">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-primary" onclick="handleResetPassword()">تحديث</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let currentPage = 0;
+        const pageSize = 10;
+        let searchTerm = '';
+        let resetModal = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!initPage('vendors')) return;
+            resetModal = new bootstrap.Modal(document.getElementById('resetPasswordModal'));
+
+            let timeout = null;
+            document.getElementById('searchTerm').addEventListener('input', (e) => {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    searchTerm = e.target.value;
+                    currentPage = 0;
+                    loadVendors();
+                }, 500);
+            });
+
+            loadVendors();
+        });
+
+        async function loadVendors() {
+            showTableLoading('vendorsTableBody', 5);
+            try {
+                const data = await ApiService.getAllVendors({ pageIndex: currentPage, pageSize, searchTerm });
+                const items = data.items || data.Items || [];
+                const count = data.count || data.Count || 0;
+                renderTable(items);
+                renderPagination('paginationControls', 'paginationInfo', currentPage, count, pageSize, 'changePage');
+            } catch (error) {
+                showTableError('vendorsTableBody', 'تعذّر تحميل البائعين', 5);
+            }
+        }
+
+        function renderTable(items) {
+            const body = document.getElementById('vendorsTableBody');
+            if (!items.length) {
+                body.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-muted">لا يوجد بائعون</td></tr>';
+                return;
+            }
+
+            body.innerHTML = items.map(item => {
+                const id = pick(item, 'id', 'Id');
+                const userId = pick(item, 'userId', 'UserId');
+                const vendorName = pick(item, 'vendorName', 'VendorName') || pick(item, 'vendorName');
+                const storeName = pick(item, 'storeName', 'StoreName');
+                const email = pick(item, 'email', 'Email');
+                const phone = pick(item, 'phone', 'Phone');
+                const logo = pick(item, 'logo', 'Logo');
+                const productsCount = pick(item, 'productsCount', 'ProductsCount') || 0;
+                const displayName = storeName || vendorName;
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="${resolveImageUrl(logo, displayName)}" class="entity-avatar entity-avatar-round" alt="${displayName}">
+                                <div>
+                                    <div class="fw-bold">${storeName}</div>
+                                    <div class="text-muted text-xs">${vendorName}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small"><i class="fas fa-envelope me-2 text-muted"></i>${email}</div>
+                            <div class="small mt-1"><i class="fas fa-phone me-2 text-muted"></i>${phone || '—'}</div>
+                        </td>
+                        <td><span class="badge-purple">${productsCount} منتج</span></td>
+                        <td>
+                            <div class="page-actions">
+                                <button class="btn btn-sm btn-outline-primary" onclick="openResetModal(${userId}, '${displayName.replace(/'/g, '')}')">
+                                    <i class="fas fa-key"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteVendor(${id}, '${displayName.replace(/'/g, '')}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="text-end text-muted text-xs font-monospace">#${id}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function changePage(page) {
+            if (page < 0) return;
+            currentPage = page;
+            loadVendors();
+        }
+
+        function openResetModal(userId, name) {
+            document.getElementById('resetUserId').value = userId;
+            document.getElementById('resetUserName').innerText = name;
+            document.getElementById('newPassword').value = '';
+            resetModal.show();
+        }
+
+        async function handleResetPassword() {
+            const userId = parseInt(document.getElementById('resetUserId').value);
+            const newPassword = document.getElementById('newPassword').value;
+            if (!newPassword) {
+                showToast('يرجى إدخال كلمة المرور', 'error');
+                return;
+            }
+            try {
+                const response = await ApiService.resetUserPassword(userId, newPassword);
+                if (response.ok) {
+                    showToast('تم تحديث كلمة المرور');
+                    resetModal.hide();
+                } else {
+                    showToast('فشل تحديث كلمة المرور', 'error');
+                }
+            } catch (error) {
+                showToast('حدث خطأ', 'error');
+            }
+        }
+
+        async function deleteVendor(id, name) {
+            if (!confirm(`هل تريد حذف البائع "${name}"؟`)) return;
+            try {
+                const response = await ApiService.deleteVendor(id);
+                if (response.ok) {
+                    showToast('تم حذف البائع');
+                    loadVendors();
+                } else {
+                    showToast('فشل حذف البائع', 'error');
+                }
+            } catch (error) {
+                showToast('حدث خطأ أثناء الحذف', 'error');
+            }
+        }
+    </script>
+</body>
+
+</html>
