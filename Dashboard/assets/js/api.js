@@ -2,9 +2,6 @@
  * SouqPlus E-commerce API Service
  * All endpoints for the Admin Dashboard
  */
-const BASE_URL = 'http://localhost:5102/api';
-const FILE_BASE_URL = 'http://localhost:5102';
-
 const ApiService = {
     // ─── Authentication ───────────────────────────────────────────
     async resetUserPassword(userId, newPassword) {

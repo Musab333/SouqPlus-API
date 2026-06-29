@@ -4,6 +4,15 @@
 
 const ADMIN_ROLE = 3;
 
+function isAdminRole(role) {
+    if (role === ADMIN_ROLE || role === '3') return true;
+    if (typeof role === 'string') {
+        const normalized = role.toLowerCase();
+        return normalized === 'admin' || normalized === 'administrator';
+    }
+    return Number(role) === ADMIN_ROLE;
+}
+
 const NAV_ITEMS = [
     { id: 'dashboard', href: 'dashboard.html', icon: 'fa-chart-pie', label: 'لوحة التحكم' },
     { id: 'orders', href: 'orders.html', icon: 'fa-shopping-bag', label: 'الطلبات' },
@@ -41,10 +50,12 @@ function formatCurrency(amount) {
 }
 
 function getRoleName(role) {
+    if (isAdminRole(role)) return 'مدير النظام';
     const r = Number(role);
     if (r === 1) return 'عميل';
     if (r === 2) return 'بائع';
-    if (r === 3) return 'مدير النظام';
+    if (typeof role === 'string' && role.toLowerCase() === 'vendor') return 'بائع';
+    if (typeof role === 'string' && role.toLowerCase() === 'customer') return 'عميل';
     return 'مستخدم';
 }
 
@@ -88,19 +99,20 @@ function renderSidebar(activeId) {
 
 function initPage(activeId, options = {}) {
     if (!AuthService.isLoggedIn()) {
-        window.location.href = 'index.html';
+        window.location.href = APP_CONFIG.loginPath;
         return false;
     }
 
     const user = AuthService.getUser();
     if (!user) {
-        window.location.href = 'index.html';
+        window.location.href = APP_CONFIG.loginPath;
         return false;
     }
 
-    if (!options.skipAdminCheck && Number(user.role) !== ADMIN_ROLE) {
+    if (!options.skipAdminCheck && !isAdminRole(user.role)) {
         alert('هذه اللوحة متاحة لمدير النظام فقط.');
-        AuthService.logout();
+        AuthService.clearSession();
+        window.location.href = APP_CONFIG.loginPath;
         return false;
     }
 

@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const passwordInput = document.getElementById('password');
 
     if (AuthService.isLoggedIn() && window.location.pathname.includes('index.html')) {
-        window.location.href = 'dashboard.html';
+        window.location.href = APP_CONFIG.dashboardPath;
     }
 
     if (togglePassword) {
@@ -23,20 +23,21 @@ document.addEventListener('DOMContentLoaded', () => {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            const username = document.getElementById('username').value;
+            const username = document.getElementById('username').value.trim();
             const password = passwordInput.value;
+            const submitBtn = loginForm.querySelector('button[type="submit"]');
 
             loginBtnText.classList.add('d-none');
             loginSpinner.classList.remove('d-none');
             loginAlert.classList.add('d-none');
-            loginForm.querySelector('button[type="submit"]').disabled = true;
+            submitBtn.disabled = true;
 
             try {
                 const data = await AuthService.login(username, password);
-                const role = data.roleCode || data.RoleCode;
+                const role = data.roleCode ?? data.RoleCode ?? AuthService.getUser()?.role;
 
-                if (Number(role) !== 3) {
-                    AuthService.logout();
+                if (!isAdminRole(role)) {
+                    AuthService.clearSession();
                     throw new Error('هذه اللوحة متاحة لمدير النظام فقط');
                 }
 
@@ -44,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 loginBtnText.classList.remove('d-none');
                 loginSpinner.classList.add('d-none');
 
-                setTimeout(() => { window.location.href = 'dashboard.html'; }, 600);
+                window.location.href = APP_CONFIG.dashboardPath;
             } catch (error) {
                 loginAlert.querySelector('span').innerText = error.message || 'بيانات الدخول غير صحيحة';
                 loginAlert.classList.remove('d-none');
@@ -52,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 loginBtnText.innerText = 'تسجيل الدخول';
                 loginBtnText.classList.remove('d-none');
                 loginSpinner.classList.add('d-none');
-                loginForm.querySelector('button[type="submit"]').disabled = false;
+                submitBtn.disabled = false;
             }
         });
     }

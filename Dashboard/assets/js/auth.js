@@ -1,4 +1,10 @@
 class AuthService {
+    static clearSession() {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+    }
+
     static async login(username, password) {
         try {
             const response = await fetch(`${BASE_URL}/Authentication/login`, {
@@ -25,6 +31,9 @@ class AuthService {
             return data;
         } catch (error) {
             console.error('Login Error:', error);
+            if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
+                throw new Error('تعذّر الاتصال بالخادم. شغّل API ثم افتح اللوحة عبر: http://localhost:5102/dashboard/views/index.html');
+            }
             throw error;
         }
     }
@@ -72,12 +81,13 @@ class AuthService {
     }
 
     static setUserData(data) {
+        const role = data.roleCode ?? data.RoleCode;
         const user = {
             id: data.id || data.Id,
             name: data.name || data.Name,
             email: data.email || data.Email,
             phone: data.phonNumber || data.PhonNumber,
-            role: data.roleCode || data.RoleCode
+            role: typeof role === 'string' ? role.toLowerCase() : role
         };
         localStorage.setItem('user', JSON.stringify(user));
     }
@@ -96,10 +106,8 @@ class AuthService {
     }
 
     static logout() {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
-        window.location.href = 'index.html';
+        this.clearSession();
+        window.location.href = APP_CONFIG.loginPath;
     }
 
     static async fetchWithAuth(url, options = {}) {
